@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRIMSON AI — Voice &amp; Command Assistant</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+      color: #f3f4f6;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle custom scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(220, 38, 38, 0.35);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(239, 68, 68, 0.6);
+    }
+
+    /* Glass panels */
+    .glass-panel {
+      background: rgba(12, 12, 14, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-input {
+      background: rgba(20, 20, 24, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f9fafb;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .glass-input:focus {
+      outline: none;
+      border-color: rgba(239, 68, 68, 0.65);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+    }
+
+    /* Live pulse animation */
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+    .live-pulse {
+      position: relative;
+    }
+    .live-pulse::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(239, 68, 68, 0.75);
+      animation: pulseRing 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+      pointer-events: none;
+    }
+
+    /* Range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.12);
+      height: 4px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ef4444;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: none;
+      border-radius: 50%;
+      background: #ef4444;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-black text-gray-100 select-none">
+
+  <!-- ==================== SIGN-IN OVERLAY ==================== -->
+  <div id="signInScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-black px-4">
+    <!-- Ambient radial crimson glow -->
+    <div class="pointer-events-none absolute inset-0 overflow-hidden">
+      <div class="absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-red-700/15 blur-[110px]"></div>
+    </div>
+
+    <div class="glass-panel relative z-10 w-full max-w-sm rounded-3xl p-7 shadow-2xl">
+      <!-- Mini Crimson Droplet Emblem -->
+      <div class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-red-500 via-red-700 to-black shadow-[0_0_32px_rgba(220,38,38,0.55)] ring-1 ring-red-400/30">
+        <div class="h-10 w-10 rounded-full bg-gradient-to-tr from-red-950/90 via-red-600/80 to-red-200/70 blur-[0.5px]"></div>
+      </div>
+
+      <h1 class="text-center text-xl font-semibold tracking-tight text-white">Sign in to Crimson AI</h1>
+      <p class="mt-1.5 text-center text-xs text-gray-400">Personal voice &amp; command assistant</p>
+
+      <form id="signInForm" class="mt-6 space-y-4">
+        <div>
+          <label for="userNameInput" class="mb-1.5 block text-xs font-medium text-gray-300">Your Name</label>
+          <input
+            id="userNameInput"
+            type="text"
+            required
+            maxlength="40"
+            autocomplete="name"
+            placeholder="Enter your name..."
+            class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm placeholder-gray-500"
+          />
+        </div>
+
+        <div>
+          <label for="userEmailInput" class="mb-1.5 block text-xs font-medium text-gray-300">Email <span class="text-gray-500">(optional)</span></label>
+          <input
+            id="userEmailInput"
+            type="email"
+            maxlength="80"
+            autocomplete="email"
+            placeholder="you@example.com"
+            class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm placeholder-gray-500"
+          />
+        </div>
+
+        <div>
+          <label for="signInLangSelect" class="mb-1.5 block text-xs font-medium text-gray-300">Voice Language</label>
+          <select id="signInLangSelect" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+            <option value="en">English (Deep Voice)</option>
+            <option value="hi">Hindi (Deep Voice)</option>
+          </select>
+        </div>
+
+        <button
+          type="submit"
+          class="mt-2 w-full rounded-xl bg-gradient-to-r from-red-700 to-red-600 py-2.5 text-sm font-semibold text-white shadow-[0_0_24px_rgba(220,38,38,0.4)] transition hover:from-red-600 hover:to-red-500 active:scale-[0.99]"
+        >
+          Sign In &amp; Launch AI
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN AI INTERFACE ==================== -->
+  <div id="mainApp" class="relative hidden h-full w-full flex-col justify-between overflow-hidden bg-black">
+
+    <!-- Top Minimal Bar -->
+    <header class="relative z-20 flex items-center justify-between px-4 py-3 sm:px-6">
+      <!-- Left: Minimal Brand + User Greeting -->
+      <div class="flex items-center gap-2.5">
+        <span id="statusDot" class="h-2 w-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]"></span>
+        <span class="text-xs font-semibold tracking-widest text-gray-300 uppercase">CRIMSON AI</span>
+        <span class="hidden text-xs text-gray-600 sm:inline">•</span>
+        <span id="headerUserGreeting" class="hidden text-xs text-gray-400 sm:inline">Welcome</span>
+      </div>
+
+      <!-- Right: Language Pill + Tiny Corner Settings Button -->
+      <div class="flex items-center gap-2">
+        <button
+          id="quickLangBtn"
+          type="button"
+          title="Switch Voice Language (English / Hindi)"
+          class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-gray-300 transition hover:border-red-500/40 hover:text-white"
+        >
+          EN
+        </button>
+
+        <button
+          id="toggleChatBtn"
+          type="button"
+          title="Toggle Transcript Feed"
+          class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-gray-300 transition hover:border-red-500/40 hover:text-white"
+        >
+          Feed
+        </button>
+
+        <!-- Very small corner Settings icon with tiny "Settings" label -->
+        <button
+          id="openSettingsBtn"
+          type="button"
+          title="Settings"
+          aria-label="Open Settings"
+          class="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] font-medium text-gray-400 transition hover:border-red-500/45 hover:bg-red-950/30 hover:text-white"
+        >
+          <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Center Stage: Red Liquid Water-Drop Orb + Floating Chat Feed -->
+    <main class="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4">
+
+      <!-- Canvas Container for Red Liquid Water-Drop Orb -->
+      <div id="orbWrapper" class="relative flex flex-col items-center justify-center">
+        <canvas id="orbCanvas" class="cursor-pointer touch-none"></canvas>
+        <!-- Subtle State Label below Orb -->
+        <div class="mt-2 flex flex-col items-center text-center">
+          <p id="orbStateText" class="text-xs font-medium tracking-widest text-red-400/90 uppercase">Ready</p>
+          <p id="liveSubtitle" class="mt-1 max-w-md truncate px-3 text-xs text-gray-400"></p>
+        </div>
+      </div>
+
+      <!-- Unobtrusive Slide-in Transcript Panel (Right on desktop, bottom-sheet overlay on narrow screens) -->
+      <aside
+        id="chatPanel"
+        class="glass-panel custom-scroll absolute right-3 top-2 bottom-2 z-20 hidden w-[calc(100%-1.5rem)] max-w-sm flex-col rounded-2xl p-3.5 shadow-2xl sm:right-5"
+      >
+        <div class="mb-2.5 flex items-center justify-between border-b border-white/10 pb-2">
+          <span class="text-xs font-semibold tracking-wider text-gray-300 uppercase">Conversation</span>
+          <div class="flex items-center gap-2">
+            <button id="clearChatBtn" type="button" class="text-[11px] text-gray-400 transition hover:text-red-400">Clear</button>
+            <button id="closeChatBtn" type="button" class="text-gray-400 transition hover:text-white" aria-label="Close feed">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="chatMessages" class="custom-scroll flex-1 space-y-2.5 overflow-y-auto pr-1 text-xs leading-relaxed select-text"></div>
+      </aside>
+    </main>
+
+    <!-- Bottom Floating Command Dock -->
+    <footer class="relative z-20 mx-auto w-full max-w-2xl px-4 pb-4 pt-1 sm:pb-6">
+      <!-- Quick Command Chips -->
+      <div class="mb-2.5 flex flex-wrap items-center justify-center gap-1.5">
+        <button type="button" data-cmd="Open YouTube" class="quick-chip rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-gray-400 transition hover:border-red-500/40 hover:text-white">
+          Open YouTube
+        </button>
+        <button type="button" data-cmd="Search latest AI news on Google" class="quick-chip rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-gray-400 transition hover:border-red-500/40 hover:text-white">
+          Google Search
+        </button>
+        <button type="button" data-cmd="What time is it?" class="quick-chip rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-gray-400 transition hover:border-red-500/40 hover:text-white">
+          Time
+        </button>
+        <button type="button" data-cmd="Hello, introduce yourself" class="quick-chip rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-gray-400 transition hover:border-red-500/40 hover:text-white">
+          Say Hello
+        </button>
+      </div>
+
+      <!-- Command Bar -->
+      <div class="glass-panel flex items-center gap-2 rounded-2xl p-2 shadow-[0_8px_32px_rgba(0,0,0,0.75)]">
+        <!-- Live Mode Button -->
+        <button
+          id="liveModeBtn"
+          type="button"
+          title="Start Live Voice Conversation"
+          class="flex shrink-0 items-center gap-1.5 rounded-xl border border-red-500/35 bg-red-950/40 px-3 py-2 text-xs font-medium text-red-300 transition hover:bg-red-900/55 hover:text-white"
+        >
+          <span id="liveDot" class="h-2 w-2 rounded-full bg-red-500"></span>
+          <span id="liveBtnLabel">Live Mode</span>
+        </button>
+
+        <!-- Text Command Input -->
+        <form id="commandForm" class="flex min-w-0 flex-1 items-center gap-2">
+          <input
+            id="commandInput"
+            type="text"
+            autocomplete="off"
+            placeholder="Type a command or ask anything..."
+            class="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-sm text-white placeholder-gray-500 focus:outline-none"
+          />
+
+          <!-- Single-Turn Mic Button -->
+          <button
+            id="micBtn"
+            type="button"
+            title="Speak a command"
+            aria-label="Voice input"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-300 transition hover:border-red-500/45 hover:text-white"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+          </button>
+
+          <!-- Stop Speaking Button (visible when speaking) -->
+          <button
+            id="stopSpeakBtn"
+            type="button"
+            title="Stop speaking"
+            aria-label="Stop speaking"
+            class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-500/40 bg-red-600/20 text-red-300 transition hover:bg-red-600/40 hover:text-white"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          </button>
+
+          <!-- Send Button -->
+          <button
+            id="sendBtn"
+            type="submit"
+            title="Send command"
+            aria-label="Send"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white shadow-[0_0_16px_rgba(220,38,38,0.45)] transition hover:bg-red-500 active:scale-95"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="glass-panel flex max-h-[88vh] w-full max-w-md flex-col rounded-3xl shadow-2xl">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between border-b border-white/10 px-5 py-4">
+        <div class="flex items-center gap-2">
+          <span class="h-2 w-2 rounded-full bg-red-500"></span>
+          <h2 class="text-sm font-semibold text-white">Settings &amp; Customization</h2>
+        </div>
+        <button id="closeSettingsBtn" type="button" class="rounded-lg p-1 text-gray-400 transition hover:bg-white/10 hover:text-white" aria-label="Close Settings">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="custom-scroll flex-1 space-y-5 overflow-y-auto px-5 py-4 text-xs">
+
+        <!-- AI Model & API Key -->
+        <section class="space-y-2.5">
+          <h3 class="text-[11px] font-semibold tracking-wider text-red-400 uppercase">AI Brain (Gemini API)</h3>
+          <div>
+            <label for="aiApiKeyInput" class="mb-1 block text-gray-300">Gemini API Key</label>
+            <div class="flex gap-1.5">
+              <input id="aiApiKeyInput" type="password" placeholder="Paste your Gemini API key..." class="glass-input flex-1 rounded-xl px-3 py-2 text-xs" />
+              <button id="toggleAiKeyVis" type="button" class="rounded-xl border border-white/10 bg-white/5 px-2.5 text-[11px] text-gray-300 hover:text-white">Show</button>
+            </div>
+            <p class="mt-1 text-[10px] text-gray-500">Stored locally in your browser only. Never publish your key publicly.</p>
+          </div>
+          <div>
+            <label for="aiModelSelect" class="mb-1 block text-gray-300">Model</label>
+            <select id="aiModelSelect" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (Fast &amp; Smart)</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Voice & ElevenLabs -->
+        <section class="space-y-2.5 border-t border-white/10 pt-4">
+          <h3 class="text-[11px] font-semibold tracking-wider text-red-400 uppercase">Voice &amp; ElevenLabs</h3>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="voiceLangSelect" class="mb-1 block text-gray-300">Language</label>
+              <select id="voiceLangSelect" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                <option value="en">English</option>
+                <option value="hi">Hindi (हिन्दी)</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <label class="flex w-full cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
+                <span class="text-gray-300">Auto-Speak</span>
+                <input id="autoSpeakCheck" type="checkbox" class="h-3.5 w-3.5 accent-red-600" />
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <div class="mb-1 flex justify-between text-gray-300">
+              <span>Voice Depth (Heavy / Deep)</span>
+              <span id="pitchValLabel" class="text-red-400">Deep (0.72)</span>
+            </div>
+            <input id="voicePitchRange" type="range" min="0.55" max="1.15" step="0.01" class="w-full" />
+          </div>
+
+          <div>
+            <div class="mb-1 flex justify-between text-gray-300">
+              <span>Speech Speed</span>
+              <span id="rateValLabel" class="text-red-400">0.94x</span>
+            </div>
+            <input id="voiceRateRange" type="range" min="0.7" max="1.25" step="0.02" class="w-full" />
+          </div>
+
+          <div class="pt-1">
+            <label class="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
+              <span class="text-gray-300">Use ElevenLabs Voice API</span>
+              <input id="useElevenLabsCheck" type="checkbox" class="h-3.5 w-3.5 accent-red-600" />
+            </label>
+          </div>
+
+          <div id="elevenLabsFields" class="space-y-2.5 rounded-2xl border border-white/10 bg-white/[0.02] p-3">
+            <div>
+              <label for="elApiKeyInput" class="mb-1 block text-gray-300">ElevenLabs API Key</label>
+              <input id="elApiKeyInput" type="password" placeholder="sk_..." class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="elEnVoiceInput" class="mb-1 block text-gray-300">English Voice ID</label>
+                <input id="elEnVoiceInput" type="text" placeholder="pNInz6obpgDQGcFmaJgB" class="glass-input w-full rounded-xl px-2.5 py-1.5 text-[11px]" />
+              </div>
+              <div>
+                <label for="elHiVoiceInput" class="mb-1 block text-gray-300">Hindi Voice ID</label>
+                <input id="elHiVoiceInput" type="text" placeholder="Voice ID for Hindi" class="glass-input w-full rounded-xl px-2.5 py-1.5 text-[11px]" />
+              </div>
+            </div>
+            <p class="text-[10px] text-gray-500">Uses ElevenLabs Multilingual v2 with deep bass EQ boost. Falls back to deep browser voice if key is empty.</p>
+          </div>
+
+          <button id="testVoiceBtn" type="button" class="w-full rounded-xl border border-red-500/35 bg-red-950/35 py-2 text-xs font-medium text-red-200 transition hover:bg-red-900/50 hover:text-white">
+            Test Deep Voice Now
+          </button>
+        </section>
+
+        <!-- Orb Visual Customization -->
+        <section class="space-y-2.5 border-t border-white/10 pt-4">
+          <h3 class="text-[11px] font-semibold tracking-wider text-red-400 uppercase">Liquid Orb Appearance</h3>
+          <div>
+            <div class="mb-1 flex justify-between text-gray-300">
+              <span>Reactivity Intensity</span>
+              <span id="orbReactLabel" class="text-red-400">1.2x</span>
+            </div>
+            <input id="orbReactRange" type="range" min="0.5" max="2.0" step="0.1" class="w-full" />
+          </div>
+          <div>
+            <div class="mb-1 flex justify-between text-gray-300">
+              <span>Crimson Glow</span>
+              <span id="orbGlowLabel" class="text-red-400">100%</span>
+            </div>
+            <input id="orbGlowRange" type="range" min="0.3" max="1.6" step="0.1" class="w-full" />
+          </div>
+        </section>
+
+        <!-- Account -->
+        <section class="space-y-2.5 border-t border-white/10 pt-4">
+          <h3 class="text-[11px] font-semibold tracking-wider text-red-400 uppercase">Profile</h3>
+          <div class="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+            <div>
+              <p id="settingsProfileName" class="font-medium text-white">User</p>
+              <p id="settingsProfileEmail" class="text-[10px] text-gray-400">Local session</p>
+            </div>
+            <button id="signOutBtn" type="button" class="rounded-lg border border-red-500/35 px-2.5 py-1 text-[11px] text-red-300 transition hover:bg-red-900/40 hover:text-white">
+              Sign Out
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="flex items-center justify-end gap-2 border-t border-white/10 px-5 py-3">
+        <button id="saveSettingsBtn" type="button" class="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-500">
+          Save Changes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed left-1/2 top-14 z-50 -translate-x-1/2 rounded-full border border-red-500/35 bg-zinc-950/90 px-4 py-1.5 text-xs text-gray-200 opacity-0 shadow-xl transition-opacity duration-300"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ==================== SAFE STORAGE ==================== */
+      const STORAGE_KEY = 'crimson_ai_state_v1';
+      function loadStored() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          return {};
+        }
+      }
+      function saveStored(obj) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+        } catch (e) {
+          // Ignore storage errors in restricted contexts
+        }
+      }
+
+      /* ==================== STATE ==================== */
+      const stored = loadStored();
+      const state = {
+        user: stored.user || null, // { name, email }
+        aiApiKey: stored.aiApiKey || '',
+        aiModel: stored.aiModel || 'gemini-2.5-flash',
+        voiceLang: stored.voiceLang || 'en', // 'en' | 'hi'
+        autoSpeak: stored.autoSpeak !== undefined ? stored.autoSpeak : true,
+        voicePitch: stored.voicePitch !== undefined ? stored.voicePitch : 0.72,
+        voiceRate: stored.voiceRate !== undefined ? stored.voiceRate : 0.94,
+        useElevenLabs: stored.useElevenLabs !== undefined ? stored.useElevenLabs : false,
+        elApiKey: stored.elApiKey || '',
+        // Default ElevenLabs Adam (deep male English) & Multilingual v2 compatible voice
+        elEnVoiceId: stored.elEnVoiceId || 'pNInz6obpgDQGcFmaJgB',
+        elHiVoiceId: stored.elHiVoiceId || 'pNInz6obpgDQGcFmaJgB',
+        orbReactivity: stored.orbReactivity !== undefined ? stored.orbReactivity : 1.2,
+        orbGlow: stored.orbGlow !== undefined ? stored.orbGlow : 1.0,
+        orbMode: 'idle', // 'idle' | 'listening' | 'thinking' | 'speaking'
+        liveMode: false,
+        isSpeaking: false,
+        isListening: false,
+        audioEnergy: 0,
+        history: []
+      };
+
+      function persistState() {
+        saveStored({
+          user: state.user,
+          aiApiKey: state.aiApiKey,
+          aiModel: state.aiModel,
+          voiceLang: state.voiceLang,
+          autoSpeak: state.autoSpeak,
+          voicePitch: state.voicePitch,
+          voiceRate: state.voiceRate,
+          useElevenLabs: state.useElevenLabs,
+          elApiKey: state.elApiKey,
+          elEnVoiceId: state.elEnVoiceId,
+          elHiVoiceId: state.elHiVoiceId,
+          orbReactivity: state.orbReactivity,
+          orbGlow: state.orbGlow
+        });
+      }
+
+      /* ==================== DOM ELEMENTS ==================== */
+      const signInScreen = document.getElementById('signInScreen');
+      const signInForm = document.getElementById('signInForm');
+      const userNameInput = document.getElementById('userNameInput');
+      const userEmailInput = document.getElementById('userEmailInput');
+      const signInLangSelect = document.getElementById('signInLangSelect');
+      const mainApp = document.getElementById('mainApp');
+      const headerUserGreeting = document.getElementById('headerUserGreeting');
+      const quickLangBtn = document.getElementById('quickLangBtn');
+      const toggleChatBtn = document.getElementById('toggleChatBtn');
+      const chatPanel = document.getElementById('chatPanel');
+      const closeChatBtn = document.getElementById('closeChatBtn');
+      const clearChatBtn = document.getElementById('clearChatBtn');
+      const chatMessages = document.getElementById('chatMessages');
+      const orbCanvas = document.getElementById('orbCanvas');
+      const orbStateText = document.getElementById('orbStateText');
+      const liveSubtitle = document.getElementById('liveSubtitle');
+      const statusDot = document.getElementById('statusDot');
+      const commandForm = document.getElementById('commandForm');
+      const commandInput = document.getElementById('commandInput');
+      const micBtn = document.getElementById('micBtn');
+      const stopSpeakBtn = document.getElementById('stopSpeakBtn');
+      const liveModeBtn = document.getElementById('liveModeBtn');
+      const liveDot = document.getElementById('liveDot');
+      const liveBtnLabel = document.getElementById('liveBtnLabel');
+
+      // Settings elements
+      const openSettingsBtn = document.getElementById('openSettingsBtn');
+      const settingsModal = document.getElementById('settingsModal');
+      const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+      const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+      const aiApiKeyInput = document.getElementById('aiApiKeyInput');
+      const toggleAiKeyVis = document.getElementById('toggleAiKeyVis');
+      const aiModelSelect = document.getElementById('aiModelSelect');
+      const voiceLangSelect = document.getElementById('voiceLangSelect');
+      const autoSpeakCheck = document.getElementById('autoSpeakCheck');
+      const voicePitchRange = document.getElementById('voicePitchRange');
+      const pitchValLabel = document.getElementById('pitchValLabel');
+      const voiceRateRange = document.getElementById('voiceRateRange');
+      const rateValLabel = document.getElementById('rateValLabel');
+      const useElevenLabsCheck = document.getElementById('useElevenLabsCheck');
+      const elApiKeyInput = document.getElementById('elApiKeyInput');
+      const elEnVoiceInput = document.getElementById('elEnVoiceInput');
+      const elHiVoiceInput = document.getElementById('elHiVoiceInput');
+      const testVoiceBtn = document.getElementById('testVoiceBtn');
+      const orbReactRange = document.getElementById('orbReactRange');
+      const orbReactLabel = document.getElementById('orbReactLabel');
+      const orbGlowRange = document.getElementById('orbGlowRange');
+      const orbGlowLabel = document.getElementById('orbGlowLabel');
+      const settingsProfileName = document.getElementById('settingsProfileName');
+      const settingsProfileEmail = document.getElementById('settingsProfileEmail');
+      const signOutBtn = document.getElementById('signOutBtn');
+      const toastEl = document.getElementById('toast');
+
+      /* ==================== TOAST ==================== */
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.style.opacity = '0';
+        }, 2800);
+      }
+
+      /* ==================== AUDIO CONTEXT & ANALYSERS ==================== */
+      let audioCtx = null;
+      let micAnalyser = null;
+      let micStream = null;
+      let micDataArray = null;
+
+      let playbackAnalyser = null;
+      let playbackDataArray = null;
+      let currentAudioEl = null;
+      let currentAudioUrl = null;
+      let speakSimInterval = null;
+
+      function ensureAudioCtx() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      async function startMicAnalyser() {
+        if (micAnalyser) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        try {
+          const ctx = ensureAudioCtx();
+          if (!ctx) return;
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const src = ctx.createMediaStreamSource(micStream);
+          micAnalyser = ctx.createAnalyser();
+          micAnalyser.fftSize = 128;
+          micDataArray = new Uint8Array(micAnalyser.frequencyBinCount);
+          src.connect(micAnalyser);
+        } catch (e) {
+          // Graceful fallback if mic analyser permission is unavailable
+        }
+      }
+
+      function stopMicAnalyser() {
+        if (micStream) {
+          micStream.getTracks().forEach(t => t.stop());
+          micStream = null;
+        }
+        micAnalyser = null;
+        micDataArray = null;
+      }
+
+      /* ==================== RED LIQUID WATER-DROP ORB (CANVAS) ==================== */
+      const ctx = orbCanvas.getContext('2d');
+      let orbSize = 300;
+      let animFrameId = null;
+      const droplets = [];
+
+      function resizeOrb() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const target = Math.max(210, Math.min(340, Math.min(vw * 0.72, vh * 0.44)));
+        orbSize = target;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        orbCanvas.width = Math.round(orbSize * dpr);
+        orbCanvas.height = Math.round(orbSize * dpr);
+        orbCanvas.style.width = orbSize + 'px';
+        orbCanvas.style.height = orbSize + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function spawnDroplet(cx, cy, baseR, energy) {
+        if (droplets.length > 10) return;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.8 + Math.random() * 1.6 + energy * 1.4;
+        droplets.push({
+          x: cx + Math.cos(angle) * (baseR * 0.94),
+          y: cy + Math.sin(angle) * (baseR * 0.94),
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          r: 2 + Math.random() * 3.8,
+          life: 1.0,
+          decay: 0.018 + Math.random() * 0.016
+        });
+      }
+
+      function sampleAudioEnergy(t) {
+        let targetEnergy = 0;
+
+        if (state.orbMode === 'speaking') {
+          if (playbackAnalyser && playbackDataArray) {
+            playbackAnalyser.getByteFrequencyData(playbackDataArray);
+            let sum = 0;
+            for (let i = 0; i < playbackDataArray.length; i++) sum += playbackDataArray[i];
+            targetEnergy = Math.min(1, (sum / (playbackDataArray.length * 110)) * state.orbReactivity);
+          } else {
+            // Natural speech syllable cadence modulation for Web Speech API
+            const cad =
+              0.38 +
+              0.26 * Math.sin(t * 7.5) +
+              0.18 * Math.sin(t * 13.2 + 1.1) +
+              0.14 * Math.cos(t * 19.4);
+            targetEnergy = Math.max(0.12, Math.min(1, cad * state.orbReactivity));
+          }
+        } else if (state.orbMode === 'listening') {
+          if (micAnalyser && micDataArray) {
+            micAnalyser.getByteFrequencyData(micDataArray);
+            let sum = 0;
+            for (let i = 0; i < micDataArray.length; i++) sum += micDataArray[i];
+            targetEnergy = Math.max(0.14, Math.min(1, (sum / (micDataArray.length * 90)) * state.orbReactivity));
+          } else {
+            targetEnergy = (0.22 + 0.14 * Math.sin(t * 5.2)) * state.orbReactivity;
+          }
+        } else if (state.orbMode === 'thinking') {
+          targetEnergy = 0.35 + 0.15 * Math.sin(t * 4.5);
+        } else {
+          targetEnergy = 0.06 + 0.04 * Math.sin(t * 1.4);
+        }
+
+        state.audioEnergy += (targetEnergy - state.audioEnergy) * 0.16;
+        return state.audioEnergy;
+      }
+
+      function drawLiquidOrb(timestamp) {
+        const t = timestamp * 0.001;
+        const w = orbSize;
+        const h = orbSize;
+        const cx = w / 2;
+        const cy = h / 2;
+        const energy = sampleAudioEnergy(t);
+        const baseR = w * 0.33 * (1 + energy * 0.065);
+
+        ctx.clearRect(0, 0, w, h);
+
+        // 1. Deep crimson outer ambient halo
+        const haloRadius = baseR * (1.58 + energy * 0.28);
+        const haloGrad = ctx.createRadialGradient(cx, cy, baseR * 0.55, cx, cy, haloRadius);
+        const glowAlpha = Math.min(0.65, (0.24 + energy * 0.28) * state.orbGlow);
+        haloGrad.addColorStop(0, `rgba(220, 28, 28, ${glowAlpha.toFixed(3)})`);
+        haloGrad.addColorStop(0.55, `rgba(140, 12, 16, ${(glowAlpha * 0.42).toFixed(3)})`);
+        haloGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = haloGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, haloRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Spawn occasional liquid water droplets on voice peaks
+        if ((state.orbMode === 'speaking' || state.orbMode === 'listening') && energy > 0.42 && Math.random() < energy * 0.24) {
+          spawnDroplet(cx, cy, baseR, energy);
+        }
+
+        // 2. Compute organic morphing water-drop contour
+        const points = 96;
+        const speedMult = state.orbMode === 'thinking' ? 2.4 : state.orbMode === 'speaking' ? 2.0 : 1.0;
+        const deformAmp = (3.5 + energy * 15.5) * (w / 300);
+
+        const contour = [];
+        for (let i = 0; i < points; i++) {
+          const theta = (i / points) * Math.PI * 2;
+          const wave1 = Math.sin(theta * 3 + t * 1.9 * speedMult) * 0.46;
+          const wave2 = Math.cos(theta * 5 - t * 2.7 * speedMult) * 0.32;
+          const wave3 = Math.sin(theta * 7 + t * 3.8 * speedMult) * 0.22;
+          const r = baseR + (wave1 + wave2 + wave3) * deformAmp;
+          contour.push({
+            x: cx + Math.cos(theta) * r,
+            y: cy + Math.sin(theta) * r
+          });
+        }
+
+        function traceContour() {
+          ctx.beginPath();
+          for (let i = 0; i < contour.length; i++) {
+            const curr = contour[i];
+            const next = contour[(i + 1) % contour.length];
+            const mx = (curr.x + next.x) / 2;
+            const my = (curr.y + next.y) / 2;
+            if (i === 0) {
+              const prev = contour[contour.length - 1];
+              ctx.moveTo((prev.x + curr.x) / 2, (prev.y + curr.y) / 2);
+            }
+            ctx.quadraticCurveTo(curr.x, curr.y, mx, my);
+          }
+          ctx.closePath();
+        }
+
+        // 3. Base liquid sphere body (clipped inside morphing contour)
+        ctx.save();
+        traceContour();
+        ctx.clip();
+
+        // Deep dark ruby base gradient
+        const bodyGrad = ctx.createRadialGradient(
+          cx - baseR * 0.25,
+          cy - baseR * 0.28,
+          baseR * 0.08,
+          cx,
+          cy,
+          baseR * 1.15
+        );
+        bodyGrad.addColorStop(0, '#c81e1e');
+        bodyGrad.addColorStop(0.45, '#7f0a0f');
+        bodyGrad.addColorStop(0.82, '#3a0407');
+        bodyGrad.addColorStop(1, '#140102');
+        ctx.fillStyle = bodyGrad;
+        ctx.fillRect(cx - baseR * 1.4, cy - baseR * 1.4, baseR * 2.8, baseR * 2.8);
+
+        // Internal swirling molten-crimson fluid ribbons (like the uploaded video)
+        for (let k = 0; k < 4; k++) {
+          const phase = t * (0.8 + k * 0.28) * speedMult + k * 1.7;
+          const bx = cx + Math.cos(phase) * baseR * (0.28 + 0.1 * Math.sin(t + k));
+          const by = cy + Math.sin(phase * 1.15) * baseR * (0.28 + 0.1 * Math.cos(t * 0.8 + k));
+          const br = baseR * (0.55 + energy * 0.22);
+          const swirlGrad = ctx.createRadialGradient(bx, by, 2, bx, by, br);
+          if (k % 2 === 0) {
+            swirlGrad.addColorStop(0, `rgba(255, 72, 58, ${(0.52 + energy * 0.22).toFixed(3)})`);
+            swirlGrad.addColorStop(0.45, 'rgba(195, 22, 26, 0.28)');
+            swirlGrad.addColorStop(1, 'rgba(60, 0, 5, 0)');
+          } else {
+            swirlGrad.addColorStop(0, `rgba(255, 130, 110, ${(0.34 + energy * 0.18).toFixed(3)})`);
+            swirlGrad.addColorStop(0.5, 'rgba(150, 12, 18, 0.22)');
+            swirlGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          }
+          ctx.fillStyle = swirlGrad;
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Dark internal liquid pockets for 3D depth
+        const pocketX = cx + Math.sin(t * 0.7) * baseR * 0.2;
+        const pocketY = cy + Math.cos(t * 0.9) * baseR * 0.2;
+        const pocketGrad = ctx.createRadialGradient(pocketX, pocketY, 4, pocketX, pocketY, baseR * 0.52);
+        pocketGrad.addColorStop(0, 'rgba(20, 0, 2, 0.65)');
+        pocketGrad.addColorStop(1, 'rgba(20, 0, 2, 0)');
+        ctx.fillStyle = pocketGrad;
+        ctx.beginPath();
+        ctx.arc(pocketX, pocketY, baseR * 0.52, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bottom-right translucent crimson caustic reflection
+        const causticGrad = ctx.createRadialGradient(
+          cx + baseR * 0.34,
+          cy + baseR * 0.42,
+          2,
+          cx + baseR * 0.34,
+          cy + baseR * 0.42,
+          baseR * 0.48
+        );
+        causticGrad.addColorStop(0, `rgba(255, 165, 150, ${(0.52 + energy * 0.2).toFixed(3)})`);
+        causticGrad.addColorStop(0.5, 'rgba(220, 42, 42, 0.24)');
+        causticGrad.addColorStop(1, 'rgba(220, 42, 42, 0)');
+        ctx.fillStyle = causticGrad;
+        ctx.beginPath();
+        ctx.arc(cx + baseR * 0.34, cy + baseR * 0.42, baseR * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Top-left glossy water-drop specular arc highlight
+        ctx.save();
+        ctx.translate(cx - baseR * 0.28, cy - baseR * 0.34);
+        ctx.rotate(-0.55);
+        const specGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, baseR * 0.42);
+        specGrad.addColorStop(0, 'rgba(255, 245, 245, 0.78)');
+        specGrad.addColorStop(0.45, 'rgba(255, 185, 185, 0.26)');
+        specGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = specGrad;
+        ctx.scale(1.35, 0.62);
+        ctx.beginPath();
+        ctx.arc(0, 0, baseR * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Crisp water rim refraction
+        traceContour();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = `rgba(255, 145, 135, ${(0.36 + energy * 0.3).toFixed(3)})`;
+        ctx.stroke();
+
+        ctx.restore();
+
+        // 4. Floating splash micro-droplets around the orb
+        for (let i = droplets.length - 1; i >= 0; i--) {
+          const d = droplets[i];
+          d.x += d.vx;
+          d.y += d.vy;
+          d.vx *= 0.96;
+          d.vy *= 0.96;
+          d.life -= d.decay;
+          if (d.life <= 0) {
+            droplets.splice(i, 1);
+            continue;
+          }
+          const dg = ctx.createRadialGradient(d.x - d.r * 0.3, d.y - d.r * 0.3, 0.5, d.x, d.y, d.r);
+          dg.addColorStop(0, `rgba(255, 220, 215, ${(d.life * 0.9).toFixed(3)})`);
+          dg.addColorStop(0.45, `rgba(225, 38, 38, ${(d.life * 0.85).toFixed(3)})`);
+          dg.addColorStop(1, `rgba(90, 5, 10, 0)`);
+          ctx.fillStyle = dg;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        animFrameId = requestAnimationFrame(drawLiquidOrb);
+      }
+
+      /* ==================== UI STATE HELPERS ==================== */
+      function setOrbMode(mode, subtitleText) {
+        state.orbMode = mode;
+        const labels = {
+          idle: state.liveMode ? 'Live • Ready' : 'Ready',
+          listening: state.liveMode ? 'Live • Listening...' : 'Listening...',
+          thinking: 'Thinking...',
+          speaking: 'Speaking...'
+        };
+        orbStateText.textContent = labels[mode] || 'Ready';
+        if (subtitleText !== undefined) {
+          liveSubtitle.textContent = subtitleText;
+        }
+        statusDot.className =
+          'h-2 w-2 rounded-full ' +
+          (mode === 'listening'
+            ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]'
+            : mode === 'speaking'
+            ? 'bg-red-500 shadow-[0_0_10px_#ef4444]'
+            : mode === 'thinking'
+            ? 'bg-amber-400 shadow-[0_0_8px_#fbbf24]'
+            : 'bg-red-500 shadow-[0_0_8px_#ef4444]');
+      }
+
+      function addChatMessage(role, text, actionLink) {
+        const wrapper = document.createElement('div');
+        wrapper.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+        const bubble = document.createElement('div');
+        bubble.className =
+          role === 'user'
+            ? 'max-w-[85%] rounded-2xl rounded-br-sm bg-red-600/25 border border-red-500/30 px-3 py-2 text-gray-100'
+            : 'max-w-[88%] rounded-2xl rounded-bl-sm bg-white/[0.06] border border-white/10 px-3 py-2 text-gray-200';
+
+        const p = document.createElement('p');
+        p.className = 'whitespace-pre-wrap break-words';
+        p.textContent = text;
+        bubble.appendChild(p);
+
+        if (actionLink && actionLink.url) {
+          const a = document.createElement('a');
+          a.href = actionLink.url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.className =
+            'mt-1.5 inline-flex items-center gap-1 rounded-lg border border-red-500/40 bg-red-950/50 px-2.5 py-1 text-[11px] font-medium text-red-300 hover:bg-red-900/60 hover:text-white';
+          a.textContent = actionLink.label || 'Open Link ↗';
+          bubble.appendChild(a);
+        }
+
+        wrapper.appendChild(bubble);
+        chatMessages.appendChild(wrapper);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      /* ==================== VOICE OUTPUT (ELEVENLABS + DEEP WEB SPEECH) ==================== */
+      function stopSpeaking() {
+        state.isSpeaking = false;
+        stopSpeakBtn.classList.add('hidden');
+        clearInterval(speakSimInterval);
+        if (window.speechSynthesis) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+        if (currentAudioEl) {
+          try {
+            currentAudioEl.pause();
+            currentAudioEl.src = '';
+          } catch (e) {}
+          currentAudioEl = null;
+        }
+        if (currentAudioUrl) {
+          URL.revokeObjectURL(currentAudioUrl);
+          currentAudioUrl = null;
+        }
+        playbackAnalyser = null;
+        playbackDataArray = null;
+        if (state.orbMode === 'speaking') {
+          setOrbMode('idle');
+        }
+      }
+
+      async function speakWithElevenLabs(text) {
+        const voiceId = (state.voiceLang === 'hi' ? state.elHiVoiceId : state.elEnVoiceId).trim() || 'pNInz6obpgDQGcFmaJgB';
+        const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`;
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'xi-api-key': state.elApiKey.trim(),
+            'Content-Type': 'application/json',
+            Accept: 'audio/mpeg'
+          },
+          body: JSON.stringify({
+            text: text,
+            model_id: 'eleven_multilingual_v2',
+            voice_settings: {
+              stability: 0.55,
+              similarity_boost: 0.78,
+              style: 0.25,
+              use_speaker_boost: true
+            }
+          })
+        });
+
+        if (!res.ok) {
+          throw new Error(`ElevenLabs HTTP ${res.status}`);
+        }
+
+        const blob = await res.blob();
+        currentAudioUrl = URL.createObjectURL(blob);
+        const audio = new Audio(currentAudioUrl);
+        audio.crossOrigin = 'anonymous';
+        // Apply deep/heavy pitch feel via subtle playbackRate adjustment
+        audio.playbackRate = Math.max(0.75, Math.min(1.15, state.voiceRate));
+        currentAudioEl = audio;
+
+        // Route through Web Audio API for bass boost + live orb analyser
+        const aCtx = ensureAudioCtx();
+        if (aCtx) {
+          try {
+            const source = aCtx.createMediaElementSource(audio);
+            const bassFilter = aCtx.createBiquadFilter();
+            bassFilter.type = 'lowshelf';
+            bassFilter.frequency.value = 180;
+            // Deeper voice setting adds richer low-end weight
+            bassFilter.gain.value = state.voicePitch < 0.85 ? 8 : 3;
+
+            playbackAnalyser = aCtx.createAnalyser();
+            playbackAnalyser.fftSize = 128;
+            playbackDataArray = new Uint8Array(playbackAnalyser.frequencyBinCount);
+
+            source.connect(bassFilter);
+            bassFilter.connect(playbackAnalyser);
+            playbackAnalyser.connect(aCtx.destination);
+          } catch (e) {
+            // Fallback to direct audio playback if graph fails
+          }
+        }
+
+        return new Promise((resolve) => {
+          audio.onended = () => {
+            stopSpeaking();
+            resolve();
+          };
+          audio.onerror = () => {
+            stopSpeaking();
+            resolve();
+          };
+          audio.play().catch(() => {
+            stopSpeaking();
+            resolve();
+          });
+        });
+      }
+
+      function pickBrowserVoice(lang) {
+        if (!window.speechSynthesis) return null;
+        const voices = window.speechSynthesis.getVoices() || [];
+        if (!voices.length) return null;
+
+        const targetPrefix = lang === 'hi' ? 'hi' : 'en';
+        const matching = voices.filter(v => (v.lang || '').toLowerCase().startsWith(targetPrefix));
+        const pool = matching.length ? matching : voices;
+
+        // Prefer deep/male sounding voices when available
+        const maleHints = ['male', 'david', 'mark', 'daniel', 'alex', 'hemant', 'madhur', 'prabhat', 'google uk english male', 'google हिन्दी'];
+        for (const hint of maleHints) {
+          const found = pool.find(v => v.name.toLowerCase().includes(hint));
+          if (found) return found;
+        }
+        return pool[0];
+      }
+
+      function speakWithBrowser(text) {
+        return new Promise((resolve) => {
+          if (!window.speechSynthesis) {
+            resolve();
+            return;
+          }
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          const chosen = pickBrowserVoice(state.voiceLang);
+          if (chosen) utter.voice = chosen;
+          utter.lang = state.voiceLang === 'hi' ? 'hi-IN' : 'en-US';
+          utter.pitch = state.voicePitch;
+          utter.rate = state.voiceRate;
+
+          utter.onend = () => {
+            stopSpeaking();
+            resolve();
+          };
+          utter.onerror = () => {
+            stopSpeaking();
+            resolve();
+          };
+          window.speechSynthesis.speak(utter);
+        });
+      }
+
+      async function speakText(text) {
+        if (!state.autoSpeak || !text) return;
+        stopSpeaking();
+        state.isSpeaking = true;
+        setOrbMode('speaking', text);
+        stopSpeakBtn.classList.remove('hidden');
+
+        try {
+          if (state.useElevenLabs && state.elApiKey.trim()) {
+            try {
+              await speakWithElevenLabs(text);
+              return;
+            } catch (err) {
+              showToast('ElevenLabs unavailable — using deep browser voice');
+            }
+          }
+          await speakWithBrowser(text);
+        } finally {
+          if (state.liveMode) {
+            // Automatically resume listening in Live Mode
+            setTimeout(() => {
+              if (state.liveMode && !state.isSpeaking) {
+                startListening(true);
+              }
+            }, 350);
+          }
+        }
+      }
+
+      /* ==================== WEB COMMAND ROUTER ==================== */
+      const SITE_SHORTCUTS = {
+        youtube: 'https://www.youtube.com',
+        google: 'https://www.google.com',
+        gmail: 'https://mail.google.com',
+        github: 'https://github.com',
+        wikipedia: 'https://www.wikipedia.org',
+        maps: 'https://maps.google.com',
+        spotify: 'https://open.spotify.com',
+        reddit: 'https://www.reddit.com',
+        instagram: 'https://www.instagram.com',
+        twitter: 'https://x.com',
+        x: 'https://x.com',
+        netflix: 'https://www.netflix.com',
+        whatsapp: 'https://web.whatsapp.com',
+        discord: 'https://discord.com/app'
+      };
+
+      function tryLocalCommand(rawText) {
+        const lower = rawText.trim().toLowerCase();
+
+        // 1. Search on YouTube
+        const ytSearch = lower.match(/(?:search|play|find)\s+(.+?)\s+(?:on|in)\s+youtube/i) ||
+                         lower.match(/youtube\s+(?:search|play)\s+(.+)/i);
+        if (ytSearch && ytSearch[1]) {
+          const q = ytSearch[1].trim();
+          const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+          window.open(url, '_blank', 'noopener,noreferrer');
+          return {
+            reply: state.voiceLang === 'hi'
+              ? `YouTube par "${q}" search kar raha hoon.`
+              : `Searching YouTube for "${q}".`,
+            actionLink: { url, label: `Open YouTube: ${q} ↗` }
+          };
+        }
+
+        // 2. Search on Google
+        const gSearch = lower.match(/(?:search|google|look up)\s+(.+?)\s+(?:on|in)\s+google/i) ||
+                        lower.match(/^(?:google|search for|search)\s+(.+)/i);
+        if (gSearch && gSearch[1]) {
+          const q = gSearch[1].trim();
+          const url = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+          window.open(url, '_blank', 'noopener,noreferrer');
+          return {
+            reply: state.voiceLang === 'hi'
+              ? `Google par "${q}" search kar raha hoon.`
+              : `Searching Google for "${q}".`,
+            actionLink: { url, label: `Google Search: ${q} ↗` }
+          };
+        }
+
+        // 3. Open website
+        const openMatch = lower.match(/^open\s+([a-z0-9.\- ]+)$/i);
+        if (openMatch && openMatch[1]) {
+          const target = openMatch[1].trim().replace(/\s+/g, '');
+          let url = SITE_SHORTCUTS[target];
+          let label = target.charAt(0).toUpperCase() + target.slice(1);
+          if (!url) {
+            url = target.includes('.') ? `https://${target}` : `https://www.${target}.com`;
+          }
+          window.open(url, '_blank', 'noopener,noreferrer');
+          return {
+            reply: state.voiceLang === 'hi'
+              ? `${label} open kar raha hoon.`
+              : `Opening ${label} now.`,
+            actionLink: { url, label: `Open ${label} ↗` }
+          };
+        }
+
+        // 4. Time / Date
+        if (/\b(what time|current time|time is it)\b/i.test(lower)) {
+          const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          return {
+            reply: state.voiceLang === 'hi'
+              ? `Abhi samay hai ${now}.`
+              : `It is currently ${now}.`
+          };
+        }
+        if (/\b(what date|today's date|what day is it)\b/i.test(lower)) {
+          const today = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+          return {
+            reply: state.voiceLang === 'hi'
+              ? `Aaj ki tareekh hai ${today}.`
+              : `Today is ${today}.`
+          };
+        }
+
+        // 5. Switch voice language via command
+        if (/\b(switch to hindi|speak hindi|hindi mode)\b/i.test(lower)) {
+          state.voiceLang = 'hi';
+          persistState();
+          syncSettingsUI();
+          return { reply: 'Hindi voice mode active hai. Ab aap Hindi mein baat kar sakte hain.' };
+        }
+        if (/\b(switch to english|speak english|english mode)\b/i.test(lower)) {
+          state.voiceLang = 'en';
+          persistState();
+          syncSettingsUI();
+          return { reply: 'English voice mode is now active.' };
+        }
+
+        return null;
+      }
+
+      /* ==================== AI BRAIN (GEMINI API + LOCAL FALLBACK) ==================== */
+      async function askGemini(promptText) {
+        const apiKey = state.aiApiKey.trim();
+        const userName = state.user ? state.user.name : 'User';
+
+        if (!apiKey) {
+          return localSmartReply(promptText, userName);
+        }
+
+        const langInstruction =
+          state.voiceLang === 'hi'
+            ? 'Respond concisely in natural Hindi (Devanagari or clean Hinglish suitable for voice).'
+            : 'Respond concisely in clear, natural English suitable for voice playback.';
+
+        const systemInstruction = `You are Crimson AI, a sharp, helpful personal voice assistant for ${userName}. ${langInstruction} Keep replies crisp (1 to 3 sentences unless asked for detail) and avoid markdown symbols like asterisks or hashes since your answer is spoken aloud.`;
+
+        const contents = state.history.slice(-8).map(m => ({
+          role: m.role === 'user' ? 'user' : 'model',
+          parts: [{ text: m.text }]
+        }));
+        contents.push({ role: 'user', parts: [{ text: promptText }] });
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.aiModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemInstruction }] },
+            contents
+          })
+        });
+
+        if (!res.ok) {
+          let errMsg = `HTTP ${res.status}`;
+          try {
+            const errJson = await res.json();
+            if (errJson && errJson.error && errJson.error.message) {
+              errMsg = errJson.error.message;
+            }
+          } catch (e) {}
+          throw new Error(errMsg);
+        }
+
+        const data = await res.json();
+        const candidate = data && data.candidates && data.candidates[0];
+        const parts = candidate && candidate.content && candidate.content.parts;
+        const reply = parts ? parts.map(p => p.text || '').join('').trim() : '';
+        return reply || 'I received an empty response. Please try again.';
+      }
+
+      function localSmartReply(text, userName) {
+        const lower = text.toLowerCase();
+        if (/^(hi|hello|hey|namaste|yo)\b/.test(lower)) {
+          return state.voiceLang === 'hi'
+            ? `Namaste ${userName}! Main Crimson AI hoon. Aaj main aapki kya madad karoon?`
+            : `Hello ${userName}. Crimson AI is online. How can I help you today?`;
+        }
+        if (/who are you|introduce yourself|your name/.test(lower)) {
+          return state.voiceLang === 'hi'
+            ? `Main Crimson AI hoon, aapka personal voice assistant. Aap mujhe YouTube kholne, Google search karne, ya koi bhi sawal poochne ke liye bol sakte hain.`
+            : `I am Crimson AI, your personal voice and command assistant. You can ask me to open YouTube, search Google, or connect your Gemini API key in Settings for full AI conversations.`;
+        }
+        return state.voiceLang === 'hi'
+          ? `Aapka command mila: "${text}". Full AI answers ke liye upar corner mein Settings kholkar apni Gemini API key save karein.`
+          : `I heard "${text}". Open Settings in the top-right corner and add your Gemini API key to unlock full AI answers, or try commands like "Open YouTube" or "Search space news on Google".`;
+      }
+
+      /* ==================== PROCESS USER COMMAND ==================== */
+      async function handleUserCommand(rawText) {
+        const text = rawText.trim();
+        if (!text) return;
+
+        stopSpeaking();
+        addChatMessage('user', text);
+        state.history.push({ role: 'user', text });
+        liveSubtitle.textContent = text;
+
+        // Check browser web commands first
+        const localCmd = tryLocalCommand(text);
+        if (localCmd) {
+          addChatMessage('assistant', localCmd.reply, localCmd.actionLink);
+          state.history.push({ role: 'assistant', text: localCmd.reply });
+          await speakText(localCmd.reply);
+          return;
+        }
+
+        // Query AI
+        setOrbMode('thinking', 'Thinking...');
+        try {
+          const reply = await askGemini(text);
+          const cleanReply = reply.replace(/[*#_`]/g, '');
+          addChatMessage('assistant', cleanReply);
+          state.history.push({ role: 'assistant', text: cleanReply });
+          await speakText(cleanReply);
+        } catch (err) {
+          const msg = `API Error: ${err.message}. Check your Gemini API key in Settings.`;
+          addChatMessage('assistant', msg);
+          showToast('API error — check Settings');
+          setOrbMode('idle', 'Check API key in Settings');
+        }
+      }
+
+      /* ==================== SPEECH RECOGNITION (MIC & LIVE MODE) ==================== */
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+
+      function stopListening() {
+        state.isListening = false;
+        micBtn.classList.remove('border-emerald-400', 'bg-emerald-500/20', 'text-emerald-300');
+        if (recognition) {
+          try { recognition.onend = null; recognition.stop(); } catch (e) {}
+          recognition = null;
+        }
+        if (!state.liveMode) {
+          stopMicAnalyser();
+        }
+        if (state.orbMode === 'listening') {
+          setOrbMode('idle');
+        }
+      }
+
+      async function startListening(fromLiveLoop) {
+        if (!SpeechRec) {
+          showToast('Speech recognition is not supported in this browser. Use text input.');
+          if (state.liveMode) setLiveMode(false);
+          return;
+        }
+        if (state.isSpeaking) stopSpeaking();
+        stopListening();
+
+        ensureAudioCtx();
+        await startMicAnalyser();
+
+        recognition = new SpeechRec();
+        recognition.lang = state.voiceLang === 'hi' ? 'hi-IN' : 'en-US';
+        recognition.interimResults = true;
+        recognition.continuous = false;
+
+        let finalTranscript = '';
+
+        recognition.onstart = () => {
+          state.isListening = true;
+          setOrbMode('listening', state.liveMode ? 'Listening... speak anytime' : 'Listening...');
+          micBtn.classList.add('border-emerald-400', 'bg-emerald-500/20', 'text-emerald-300');
+        };
+
+        recognition.onresult = (event) => {
+          let interim = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              finalTranscript += transcript;
+            } else {
+              interim += transcript;
+            }
+          }
+          liveSubtitle.textContent = (finalTranscript || interim).trim();
+        };
+
+        recognition.onerror = (event) => {
+          if (event.error === 'not-allowed') {
+            showToast('Microphone permission denied.');
+            setLiveMode(false);
+          } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+            showToast(`Mic error: ${event.error}`);
+          }
+        };
+
+        recognition.onend = () => {
+          state.isListening = false;
+          micBtn.classList.remove('border-emerald-400', 'bg-emerald-500/20', 'text-emerald-300');
+
+          const spoken = finalTranscript.trim();
+          if (spoken) {
+            handleUserCommand(spoken);
+          } else if (state.liveMode && !state.isSpeaking) {
+            // Keep Live Mode alive if silence timed out
+            setTimeout(() => {
+              if (state.liveMode && !state.isSpeaking && !state.isListening) {
+                startListening(true);
+              }
+            }, 350);
+          } else if (!fromLiveLoop) {
+            setOrbMode('idle', '');
+          }
+        };
+
+        try {
+          recognition.start();
+        } catch (e) {
+          setOrbMode('idle');
+        }
+      }
+
+      function setLiveMode(enabled) {
+        state.liveMode = enabled;
+        if (enabled) {
+          liveModeBtn.classList.add('live-pulse', 'bg-red-600', 'text-white', 'border-red-400');
+          liveModeBtn.classList.remove('bg-red-950/40', 'text-red-300');
+          liveDot.className = 'h-2 w-2 rounded-full bg-white';
+          liveBtnLabel.textContent = 'Live On';
+          showToast('Live Talk Mode active');
+          startListening(true);
+        } else {
+          liveModeBtn.classList.remove('live-pulse', 'bg-red-600', 'text-white', 'border-red-400');
+          liveModeBtn.classList.add('bg-red-950/40', 'text-red-300');
+          liveDot.className = 'h-2 w-2 rounded-full bg-red-500';
+          liveBtnLabel.textContent = 'Live Mode';
+          stopListening();
+          stopSpeaking();
+          stopMicAnalyser();
+          setOrbMode('idle', '');
+          showToast('Live Talk Mode off');
+        }
+      }
+
+      /* ==================== SETTINGS SYNC ==================== */
+      function syncSettingsUI() {
+        quickLangBtn.textContent = state.voiceLang === 'hi' ? 'HI' : 'EN';
+        aiApiKeyInput.value = state.aiApiKey;
+        aiModelSelect.value = state.aiModel;
+        voiceLangSelect.value = state.voiceLang;
+        autoSpeakCheck.checked = state.autoSpeak;
+        voicePitchRange.value = state.voicePitch;
+        pitchValLabel.textContent = `${state.voicePitch <= 0.78 ? 'Deep' : state.voicePitch >= 0.96 ? 'Normal' : 'Medium'} (${Number(state.voicePitch).toFixed(2)})`;
+        voiceRateRange.value = state.voiceRate;
+        rateValLabel.textContent = `${Number(state.voiceRate).toFixed(2)}x`;
+        useElevenLabsCheck.checked = state.useElevenLabs;
+        elApiKeyInput.value = state.elApiKey;
+        elEnVoiceInput.value = state.elEnVoiceId;
+        elHiVoiceInput.value = state.elHiVoiceId;
+        orbReactRange.value = state.orbReactivity;
+        orbReactLabel.textContent = `${Number(state.orbReactivity).toFixed(1)}x`;
+        orbGlowRange.value = state.orbGlow;
+        orbGlowLabel.textContent = `${Math.round(state.orbGlow * 100)}%`;
+
+        if (state.user) {
+          headerUserGreeting.textContent = `Hi, ${state.user.name}`;
+          settingsProfileName.textContent = state.user.name;
+          settingsProfileEmail.textContent = state.user.email || 'Local session';
+        }
+      }
+
+      function launchMainApp(greetUser) {
+        signInScreen.classList.add('hidden');
+        mainApp.classList.remove('hidden');
+        mainApp.classList.add('flex');
+        syncSettingsUI();
+        resizeOrb();
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        animFrameId = requestAnimationFrame(drawLiquidOrb);
+
+        if (greetUser && state.user) {
+          const greeting =
+            state.voiceLang === 'hi'
+              ? `Swagat hai ${state.user.name}. Crimson AI taiyaar hai.`
+              : `Welcome, ${state.user.name}. Crimson AI is online and ready for your command.`;
+          addChatMessage('assistant', greeting);
+          speakText(greeting);
+        }
+      }
+
+      /* ==================== EVENT LISTENERS ==================== */
+      signInForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = userNameInput.value.trim();
+        if (!name) return;
+        state.user = {
+          name,
+          email: userEmailInput.value.trim()
+        };
+        state.voiceLang = signInLangSelect.value;
+        persistState();
+        ensureAudioCtx();
+        launchMainApp(true);
+      });
+
+      commandForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = commandInput.value.trim();
+        if (!val) return;
+        commandInput.value = '';
+        ensureAudioCtx();
+        handleUserCommand(val);
+      });
+
+      micBtn.addEventListener('click', () => {
+        ensureAudioCtx();
+        if (state.isListening) {
+          stopListening();
+        } else {
+          startListening(false);
+        }
+      });
+
+      stopSpeakBtn.addEventListener('click', () => {
+        stopSpeaking();
+      });
+
+      liveModeBtn.addEventListener('click', () => {
+        ensureAudioCtx();
+        setLiveMode(!state.liveMode);
+      });
+
+      // Clicking the center liquid orb toggles Live Mode or stops speaking
+      orbCanvas.addEventListener('click', () => {
+        ensureAudioCtx();
+        if (state.isSpeaking) {
+          stopSpeaking();
+        } else {
+          setLiveMode(!state.liveMode);
+        }
+      });
+
+      quickLangBtn.addEventListener('click', () => {
+        state.voiceLang = state.voiceLang === 'en' ? 'hi' : 'en';
+        persistState();
+        syncSettingsUI();
+        showToast(state.voiceLang === 'hi' ? 'Voice switched to Hindi' : 'Voice switched to English');
+      });
+
+      toggleChatBtn.addEventListener('click', () => {
+        chatPanel.classList.toggle('hidden');
+        chatPanel.classList.toggle('flex');
+      });
+
+      closeChatBtn.addEventListener('click', () => {
+        chatPanel.classList.add('hidden');
+        chatPanel.classList.remove('flex');
+      });
+
+      clearChatBtn.addEventListener('click', () => {
+        chatMessages.innerHTML = '';
+        state.history = [];
+        showToast('Conversation cleared');
+      });
+
+      document.querySelectorAll('.quick-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cmd = btn.getAttribute('data-cmd');
+          if (cmd) {
+            ensureAudioCtx();
+            handleUserCommand(cmd);
+          }
+        });
+      });
+
+      // Settings modal controls
+      openSettingsBtn.addEventListener('click', () => {
+        syncSettingsUI();
+        settingsModal.classList.remove('hidden');
+        settingsModal.classList.add('flex');
+      });
+
+      function closeSettings() {
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+      }
+
+      closeSettingsBtn.addEventListener('click', closeSettings);
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) closeSettings();
+      });
+
+      toggleAiKeyVis.addEventListener('click', () => {
+        const isPass = aiApiKeyInput.type === 'password';
+        aiApiKeyInput.type = isPass ? 'text' : 'password';
+        toggleAiKeyVis.textContent = isPass ? 'Hide' : 'Show';
+      });
+
+      voicePitchRange.addEventListener('input', () => {
+        const v = parseFloat(voicePitchRange.value);
+        pitchValLabel.textContent = `${v <= 0.78 ? 'Deep' : v >= 0.96 ? 'Normal' : 'Medium'} (${v.toFixed(2)})`;
+      });
+
+      voiceRateRange.addEventListener('input', () => {
+        rateValLabel.textContent = `${parseFloat(voiceRateRange.value).toFixed(2)}x`;
+      });
+
+      orbReactRange.addEventListener('input', () => {
+        state.orbReactivity = parseFloat(orbReactRange.value);
+        orbReactLabel.textContent = `${state.orbReactivity.toFixed(1)}x`;
+      });
+
+      orbGlowRange.addEventListener('input', () => {
+        state.orbGlow = parseFloat(orbGlowRange.value);
+        orbGlowLabel.textContent = `${Math.round(state.orbGlow * 100)}%`;
+      });
+
+      saveSettingsBtn.addEventListener('click', () => {
+        state.aiApiKey = aiApiKeyInput.value.trim();
+        state.aiModel = aiModelSelect.value;
+        state.voiceLang = voiceLangSelect.value;
+        state.autoSpeak = autoSpeakCheck.checked;
+        state.voicePitch = parseFloat(voicePitchRange.value);
+        state.voiceRate = parseFloat(voiceRateRange.value);
+        state.useElevenLabs = useElevenLabsCheck.checked;
+        state.elApiKey = elApiKeyInput.value.trim();
+        state.elEnVoiceId = elEnVoiceInput.value.trim() || 'pNInz6obpgDQGcFmaJgB';
+        state.elHiVoiceId = elHiVoiceInput.value.trim() || 'pNInz6obpgDQGcFmaJgB';
+        state.orbReactivity = parseFloat(orbReactRange.value);
+        state.orbGlow = parseFloat(orbGlowRange.value);
+        persistState();
+        syncSettingsUI();
+        closeSettings();
+        showToast('Settings saved');
+      });
+
+      testVoiceBtn.addEventListener('click', () => {
+        // Apply current unsaved voice sliders for instant test
+        state.voiceLang = voiceLangSelect.value;
+        state.voicePitch = parseFloat(voicePitchRange.value);
+        state.voiceRate = parseFloat(voiceRateRange.value);
+        state.useElevenLabs = useElevenLabsCheck.checked;
+        state.elApiKey = elApiKeyInput.value.trim();
+        state.elEnVoiceId = elEnVoiceInput.value.trim() || 'pNInz6obpgDQGcFmaJgB';
+        state.elHiVoiceId = elHiVoiceInput.value.trim() || 'pNInz6obpgDQGcFmaJgB';
+        state.autoSpeak = true;
+        ensureAudioCtx();
+        const sample =
+          state.voiceLang === 'hi'
+            ? 'Namaste, main Crimson AI hoon. Meri aawaz ab deep aur clear hai.'
+            : 'Hello. Crimson AI voice systems are online and calibrated.';
+        speakText(sample);
+      });
+
+      signOutBtn.addEventListener('click', () => {
+        setLiveMode(false);
+        stopSpeaking();
+        state.user = null;
+        persistState();
+        closeSettings();
+        mainApp.classList.add('hidden');
+        mainApp.classList.remove('flex');
+        signInScreen.classList.remove('hidden');
+        userNameInput.value = '';
+        userEmailInput.value = '';
+      });
+
+      window.addEventListener('resize', resizeOrb);
+      if (window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = () => {};
+      }
+
+      /* ==================== INIT ==================== */
+      window.addEventListener('load', () => {
+        if (state.user && state.user.name) {
+          launchMainApp(false);
+        } else {
+          signInLangSelect.value = state.voiceLang;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
